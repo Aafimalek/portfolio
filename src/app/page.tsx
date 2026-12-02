@@ -31,9 +31,9 @@ export default function Home() {
             <div className="portfolio-content min-w-0">
               <ThemeReanimator>
                 <Hero />
+                <About />
                 <OpenSource />
                 <Skills />
-                <About />
                 <Products />
                 <Projects />
                 <Research />

@@ -8,9 +8,9 @@ import { revealTheme } from "@/lib/theme-transition";
 import { useDarkClass } from "@/lib/use-dark-class";
 
 const navItems = [
+    { title: "About", href: "#about" },
     { title: "Open Source", href: "#open-source" },
     { title: "Tech Stack", href: "#skills" },
-    { title: "About", href: "#about" },
     { title: "Products", href: "#products" },
     { title: "Projects", href: "#projects" },
     { title: "Research", href: "#research" },
