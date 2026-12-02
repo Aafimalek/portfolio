@@ -78,7 +78,7 @@ export const Blogs = () => {
                                 <div className="flex flex-col flex-1 p-4">
                                     <CardHeader className="p-0">
                                         <div className="flex justify-between items-start gap-2">
-                                            <CardTitle className="text-base font-bold text-left flex items-center gap-2 group-hover:underline decoration-neutral-500 underline-offset-4">
+                                            <CardTitle className="text-base font-semibold text-left flex items-center gap-2 group-hover:underline decoration-neutral-500 underline-offset-4">
                                                 {blog.title}
                                                 <IconArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-neutral-600 dark:group-hover:text-neutral-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-all" />
                                             </CardTitle>

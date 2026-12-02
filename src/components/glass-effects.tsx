@@ -147,7 +147,9 @@ export function GlassEffects() {
                         defs.append(filter);
                     }
                     used.add(id);
-                    element.style.setProperty("--lens", `url(#${id})`);
+                    // Writing the same value again still makes the browser restyle the element, so only write a change.
+                    const filterUrl = `url(#${id})`;
+                    if (element.style.getPropertyValue("--lens") !== filterUrl) element.style.setProperty("--lens", filterUrl);
                 });
             });
             filters.forEach((filter, id) => {

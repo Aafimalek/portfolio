@@ -30,7 +30,7 @@ type Character = [Text, number];
 type Mark = { start: number; end: number; node: HTMLElement };
 type Token = { text: string; start: number; mark?: HTMLElement; joined: boolean; width: number };
 type Word = { node: HTMLSpanElement; x: number; y: number; speedX: number; speedY: number; scale: number; fade: number; targetX: number; targetY: number; targetScale: number; spring: number };
-type Target = { element: HTMLElement; nodes: Text[]; left: number; top: number; right: number; bottom: number; shown: boolean };
+type Target = { element: HTMLElement; nodes: Text[]; left: number; top: number; right: number; bottom: number };
 type Flow = {
     element: HTMLElement;
     layer: HTMLDivElement;
@@ -51,8 +51,10 @@ const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontW
 
 // Text the browser is not drawing has an empty box at the page origin, so a copy of it would appear in the wrong place.
 // That covers a closed <details>, display: none, visibility: hidden, and a section still waiting to fade in.
-const isShown = (element: HTMLElement, bounds: DOMRect) =>
-    (bounds.width > 0 || bounds.height > 0) && (element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true);
+// The style check walks up the page, so it only runs for text the bodies are actually near.
+const isDrawn = (element: HTMLElement) => element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
+const isShown = (element: HTMLElement, bounds: DOMRect) => (bounds.width > 0 || bounds.height > 0) && isDrawn(element);
+const hasBox = (target: Target) => target.right > target.left || target.bottom > target.top;
 
 // Walk up from a text node to the block that owns it. Inline pieces styled differently stay as their own block.
 function ownerOf(node: Text) {
@@ -84,7 +86,7 @@ function discover(root: Element) {
         owner.dataset.flow = "";
         owners.set(owner, [...(owners.get(owner) ?? []), node]);
     }
-    return [...owners].map(([element, nodes]): Target => ({ element, nodes, left: 0, top: 0, right: 0, bottom: 0, shown: false }));
+    return [...owners].map(([element, nodes]): Target => ({ element, nodes, left: 0, top: 0, right: 0, bottom: 0 }));
 }
 
 // Join the owner's text into one string, gluing each marked phrase so it can never wrap apart.
@@ -277,17 +279,31 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
     const context = document.createElement("canvas").getContext("2d");
     let targets: Target[] = [];
     let stale = true;
+    let moved = true;
     let bodies: Body[] = [];
     let lastMeasure = -Infinity;
     let lastTime = 0;
     let frame = 0;
     const wakeRef = { current: () => undefined as void };
 
-    // Rediscover text when the page itself changes, such as opening "see more", but not for our own overlay.
+    // Rediscover text when the page itself changes, such as opening "see more". Changes inside areas the flow leaves
+    // alone, such as the navbar's sliding highlight or this overlay, are ignored, so scrolling never sets off a rescan.
     const watcher = new MutationObserver((records) => {
-        if (records.some((record) => !layer.contains(record.target))) stale = true;
+        const counts = (record: MutationRecord) => {
+            const element = record.target instanceof Element ? record.target : record.target.parentElement;
+            return element !== null && !layer.contains(element) && !element.closest(EXCLUDED);
+        };
+        if (records.some(counts)) stale = true;
     });
     watcher.observe(root, { childList: true, subtree: true, characterData: true });
+
+    // A page that grows or shrinks, or a resized window, moves text everywhere, so the next measure covers all of it.
+    const markMoved = () => {
+        moved = true;
+    };
+    const resizeWatcher = new ResizeObserver(markMoved);
+    resizeWatcher.observe(root);
+    window.addEventListener("resize", markMoved);
 
     // Words copy their colour when they start, so a theme change restarts them with the new one.
     const themeWatcher = new MutationObserver(() => {
@@ -297,18 +313,25 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
     themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     // Bounds are cached against the page, so most frames do no DOM measuring at all.
+    // The bodies only fly on screen, so a routine refresh measures text within half a screen of the viewport.
+    // Text further away keeps its cached box until it comes that close, which is well before it can be reached.
     const measureTargets = () => {
+        let everything = moved;
         if (stale) {
             targets = discover(root);
             stale = false;
+            everything = true;
         }
+        moved = false;
+        const above = window.scrollY - window.innerHeight / 2;
+        const below = window.scrollY + window.innerHeight * 1.5;
         targets.forEach((target) => {
+            if (!everything && (target.bottom < above || target.top > below)) return;
             const bounds = target.element.getBoundingClientRect();
             target.left = bounds.left + window.scrollX;
             target.top = bounds.top + window.scrollY;
             target.right = bounds.right + window.scrollX;
             target.bottom = bounds.bottom + window.scrollY;
-            target.shown = isShown(target.element, bounds);
         });
     };
 
@@ -411,7 +434,7 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
         frame = 0;
         const seconds = Math.min((now - lastTime) / 1000, 1 / 30);
         lastTime = now;
-        if (stale || now - lastMeasure > REFRESH_MS) {
+        if (stale || moved || now - lastMeasure > REFRESH_MS) {
             lastMeasure = now;
             measureTargets();
         }
@@ -423,7 +446,7 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
         const reachRight = Math.max(...page.map((body) => body.x)) + edge;
         const reachTop = Math.min(...page.map((body) => body.y)) - edge;
         const reachBottom = Math.max(...page.map((body) => body.y)) + edge;
-        const touched = targets.filter((target) => target.shown && target.right > reachLeft && target.left < reachRight && target.bottom > reachTop && target.top < reachBottom);
+        const touched = targets.filter((target) => target.right > reachLeft && target.left < reachRight && target.bottom > reachTop && target.top < reachBottom && hasBox(target) && isDrawn(target.element));
         const near = new Set(touched.map((target) => target.element));
 
         const fresh = touched.filter((target) => !flows.has(target.element)).slice(0, STARTS_PER_FRAME).map(start);
@@ -509,6 +532,8 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
             cancelAnimationFrame(frame);
             watcher.disconnect();
             themeWatcher.disconnect();
+            resizeWatcher.disconnect();
+            window.removeEventListener("resize", markMoved);
             [...flows.values()].forEach(stop);
         },
     };

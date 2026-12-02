@@ -43,7 +43,7 @@ const ProductCard = ({ product, index }: { product: typeof products[0]; index: n
                 <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <Link href={product.url} target="_blank" className="group/title inline-flex items-center gap-2">
-                            <h3 className="truncate text-base font-bold text-neutral-950 group-hover/title:underline dark:text-white">
+                            <h3 className="truncate text-base font-semibold text-neutral-950 group-hover/title:underline dark:text-white">
                                 {product.name}
                             </h3>
                             <IconArrowUpRight className="h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-300" />

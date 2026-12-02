@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IconMoon, IconSun } from "@tabler/icons-react";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useTheme } from "next-themes";
 import { revealTheme } from "@/lib/theme-transition";
 import { useDarkClass } from "@/lib/use-dark-class";
@@ -18,6 +18,10 @@ const navItems = [
     { title: "Contact", href: "#contact" },
 ];
 
+// A soft, nearly critically damped spring: the highlight glides to the next link without bouncing past it.
+const PILL_SPRING = { stiffness: 300, damping: 32, mass: 0.8 };
+const PILL_INSET = 4;
+
 // Render the persistent section navigation and the existing theme control.
 export const Navbar = () => {
     const { setTheme } = useTheme();
@@ -29,6 +33,38 @@ export const Navbar = () => {
     const { scrollYProgress } = useScroll();
     const progress = useSpring(scrollYProgress, { stiffness: 180, damping: 32, mass: 0.3 });
     const highlighted = hovered ?? active;
+    const stillMotion = useReducedMotion();
+    const cells = useRef(new Map<string, HTMLAnchorElement>());
+    const pillX = useSpring(0, PILL_SPRING);
+    const pillWidth = useSpring(0, PILL_SPRING);
+    const pillOpacity = useSpring(0, { stiffness: 260, damping: 30 });
+
+    // One glass highlight stays mounted and slides between links. It fades in where it first appears,
+    // and fades out over the hero and footer, instead of being torn down and rebuilt on every change.
+    useEffect(() => {
+        const place = () => {
+            const cell = highlighted ? cells.current.get(highlighted) : undefined;
+            if (!cell) {
+                pillOpacity.set(0);
+                return;
+            }
+            const x = cell.offsetLeft + PILL_INSET;
+            const width = cell.offsetWidth - PILL_INSET * 2;
+            if (stillMotion || pillOpacity.get() < 0.05) {
+                pillX.jump(x);
+                pillWidth.jump(width);
+            } else {
+                pillX.set(x);
+                pillWidth.set(width);
+            }
+            if (stillMotion) pillOpacity.jump(1);
+            else pillOpacity.set(1);
+        };
+        place();
+        const resize = new ResizeObserver(place);
+        cells.current.forEach((cell) => resize.observe(cell));
+        return () => resize.disconnect();
+    }, [highlighted, stillMotion, pillX, pillWidth, pillOpacity]);
 
     // Mark the section crossing the middle of the screen, at most once per frame.
     useEffect(() => {
@@ -62,28 +98,25 @@ export const Navbar = () => {
             <nav className="site-nav mx-auto h-14 w-full max-w-[64rem] border-x border-[var(--line-soft)]">
                 <a
                     href="#"
-                    className="pixel-brand flex h-full w-full items-center justify-center border-r border-[var(--line-soft)] text-sm font-bold tracking-tight"
+                    className="pixel-brand flex h-full w-full items-center justify-center border-r border-[var(--line-soft)] text-sm font-semibold tracking-tight"
                     aria-label="Aafi Malek home"
                 >
                     AM
                 </a>
-                <div className="nav-main flex min-w-0 items-center overflow-x-auto" onMouseLeave={() => setHovered(null)}>
+                <div className="nav-main relative flex min-w-0 items-center overflow-x-auto" onMouseLeave={() => setHovered(null)}>
+                    <motion.span className="nav-glass" aria-hidden="true" style={{ x: pillX, width: pillWidth, opacity: pillOpacity }} />
                     {navItems.map((item) => (
                         <a
                             key={item.href}
+                            ref={(cell) => {
+                                if (cell) cells.current.set(item.href, cell);
+                                else cells.current.delete(item.href);
+                            }}
                             href={item.href}
                             aria-current={active === item.href ? "location" : undefined}
                             onMouseEnter={() => setHovered(item.href)}
                             className="nav-cell relative whitespace-nowrap border-r border-[var(--line-soft)] px-3 py-5 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white sm:px-4"
                         >
-                            {highlighted === item.href && (
-                                <motion.span
-                                    layoutId="nav-glass"
-                                    className="nav-glass"
-                                    aria-hidden="true"
-                                    transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
-                                />
-                            )}
                             <span className="relative">{item.title}</span>
                         </a>
                     ))}

@@ -200,7 +200,7 @@ const ProjectCard = ({ project, index, actions, credit }: { project: Project; in
             <CardHeader className="p-0">
                 <div className="flex justify-between items-start">
                     <Link href={project.liveUrl} target="_blank" className="hover:underline decoration-neutral-500 underline-offset-4">
-                        <CardTitle className="text-base font-bold text-left flex items-center gap-2">
+                        <CardTitle className="text-base font-semibold text-left flex items-center gap-2">
                             {project.title}
                             <IconArrowUpRight className="h-4 w-4 text-neutral-600 dark:text-neutral-300" />
                         </CardTitle>

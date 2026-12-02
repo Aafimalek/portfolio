@@ -31,7 +31,7 @@ export const Education = () => {
                         className="education-glass flex flex-col md:flex-row justify-between items-start md:items-center p-3 sm:p-4 transition-colors"
                     >
                         <div className="flex-1 min-w-0">
-                            <h3 className="text-base sm:text-lg font-bold text-left">{edu.degree}</h3>
+                            <h3 className="text-base sm:text-lg font-semibold text-left">{edu.degree}</h3>
                             <p className="text-neutral-600 dark:text-neutral-300 mt-1 text-left text-xs sm:text-sm truncate">{edu.institution}</p>
                         </div>
                         <div className="text-left md:text-right mt-2 md:mt-0 md:ml-4 flex-shrink-0">
