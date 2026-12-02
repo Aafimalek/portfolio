@@ -25,8 +25,8 @@ export const Blogs = () => {
                 {displayedBlogs.map((blog, index) => (
                     <motion.div
                         key={blog.title}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
+                        initial={{ opacity: 0, transform: "translateY(20px)" }}
+                        whileInView={{ opacity: 1, transform: "translateY(0px)" }}
                         transition={{ duration: 0.5, delay: index * 0.1 }}
                         viewport={{ once: true }}
                     >

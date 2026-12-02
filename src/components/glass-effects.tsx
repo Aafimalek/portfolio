@@ -8,8 +8,10 @@ type Lens = { selector: string; bezel: number; shift: number; blur: number; disp
 const LENSES: Lens[] = [
     // Only the link strip refracts. The brand and theme cells sit over the side rails, and a lens spanning both would smear one into the other.
     { selector: ".glass-header .nav-main", bezel: 24, shift: 12, blur: 6, dispersion: true, bottomEdgeOnly: true },
-    { selector: ".hero-links-grid .box-link", bezel: 10, shift: 8, blur: 3, dispersion: true },
-    { selector: ".hero-role, .availability", bezel: 8, shift: 7, blur: 2, dispersion: true },
+    // Over the hero's soft sky, splitting the bend by colour changes no visible pixel but triples the filter's work on every frame,
+    // so these lenses bend once. The navbar keeps the split: text passes under its edge, where the fringe shows.
+    { selector: ".hero-links-grid .box-link", bezel: 10, shift: 8, blur: 3 },
+    { selector: ".hero-role, .availability", bezel: 8, shift: 7, blur: 2 },
     { selector: ".demo-play", bezel: 13, shift: 11, blur: 2, dispersion: true },
     { selector: ".profile-frame", bezel: 16, shift: 7, blur: 0 },
 ];
@@ -75,8 +77,12 @@ function paintLensMap(width: number, height: number, radius: number, lens: Lens)
     return canvas.toDataURL();
 }
 
+type Band = { y: number; width: number; height: number };
+
 // Bend each colour by a slightly different amount, which splits light at the rim like real glass.
-function addDispersion(filter: SVGElement, scale: number) {
+// With a band, the colour passes run only inside it and are laid over the untouched backdrop, for the same pixels.
+function addDispersion(filter: SVGElement, scale: number, band?: Band) {
+    const region: Record<string, number> = band ? { x: 0, y: band.y, width: band.width, height: band.height } : {};
     const channels = [
         { name: "red", factor: 1.1, row: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" },
         { name: "green", factor: 1, row: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" },
@@ -84,14 +90,18 @@ function addDispersion(filter: SVGElement, scale: number) {
     ];
     channels.forEach(({ name, factor, row }) => {
         filter.append(
-            svgNode("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: scale * factor, xChannelSelector: "R", yChannelSelector: "G", result: `${name}-bent` }),
-            svgNode("feColorMatrix", { in: `${name}-bent`, type: "matrix", values: row, result: name }),
+            svgNode("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: scale * factor, xChannelSelector: "R", yChannelSelector: "G", result: `${name}-bent`, ...region }),
+            svgNode("feColorMatrix", { in: `${name}-bent`, type: "matrix", values: row, result: name, ...region }),
         );
     });
     filter.append(
-        svgNode("feBlend", { in: "red", in2: "green", mode: "screen", result: "red-green" }),
-        svgNode("feBlend", { in: "red-green", in2: "blue", mode: "screen", result: "bent" }),
+        svgNode("feBlend", { in: "red", in2: "green", mode: "screen", result: "red-green", ...region }),
+        svgNode("feBlend", { in: "red-green", in2: "blue", mode: "screen", result: band ? "bent-band" : "bent", ...region }),
     );
+    if (!band) return;
+    const merge = svgNode("feMerge", { result: "bent" });
+    merge.append(svgNode("feMergeNode", { in: "SourceGraphic" }), svgNode("feMergeNode", { in: "bent-band" }));
+    filter.append(merge);
 }
 
 function createLensFilter(id: string, width: number, height: number, radius: number, lens: Lens) {
@@ -99,7 +109,11 @@ function createLensFilter(id: string, width: number, height: number, radius: num
     filter.append(svgNode("feImage", { href: paintLensMap(width, height, radius, lens), x: 0, y: 0, width, height, preserveAspectRatio: "none", result: "map" }));
 
     const scale = lens.shift * 2;
-    if (lens.dispersion) addDispersion(filter, scale);
+    // A lens that bends along its bottom edge leaves everything above its rim exactly as it was, so the costly colour
+    // passes only need to cover that rim. paintLensMap sizes the rim the same way.
+    const rim = Math.min(height, Math.ceil(Math.min(lens.bezel, Math.min(width, height) * 0.42)) + 2);
+    const band = lens.bottomEdgeOnly ? { y: height - rim, width, height: rim } : undefined;
+    if (lens.dispersion) addDispersion(filter, scale, band);
     else filter.append(svgNode("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G", result: "bent" }));
 
     if (lens.blur > 0) {

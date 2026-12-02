@@ -14,8 +14,8 @@ import { products } from "@/data/products";
 const ProductCard = ({ product, index }: { product: typeof products[0]; index: number }) => {
     return (
         <motion.article
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, transform: "translateY(24px)" }}
+            whileInView={{ opacity: 1, transform: "translateY(0px)" }}
             transition={{ duration: 0.45, delay: index * 0.08 }}
             viewport={{ once: true, margin: "-50px" }}
             className="module-card product-glass flex h-full flex-col"

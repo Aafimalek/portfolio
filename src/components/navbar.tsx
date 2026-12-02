@@ -67,29 +67,48 @@ export const Navbar = () => {
     }, [highlighted, stillMotion, pillX, pillWidth, pillOpacity]);
 
     // Mark the section crossing the middle of the screen, at most once per frame.
+    // Positions are read in page coordinates only when the layout changes, so a scroll frame does arithmetic and never
+    // asks the browser to measure the page, which would force it to finish any pending style work first.
     useEffect(() => {
         let frame = 0;
+        let sections: { href: string; top: number; bottom: number }[] = [];
+        let heroBottom = 0;
+        let footerTop = Infinity;
+        const measure = () => {
+            const y = window.scrollY;
+            sections = navItems.flatMap((item) => {
+                const bounds = document.querySelector(item.href)?.getBoundingClientRect();
+                return bounds ? [{ href: item.href, top: bounds.top + y, bottom: bounds.bottom + y }] : [];
+            });
+            heroBottom = (document.querySelector(".hero-linework")?.getBoundingClientRect().bottom ?? 0) + y;
+            const footer = document.getElementById("site-footer")?.getBoundingClientRect().top;
+            footerTop = footer === undefined ? Infinity : footer + y;
+        };
         const update = () => {
             frame = 0;
-            const line = window.innerHeight * 0.45;
-            const current = navItems.find((item) => {
-                const bounds = document.querySelector(item.href)?.getBoundingClientRect();
-                return bounds && bounds.top <= line && bounds.bottom > line;
-            });
-            setActive(current?.href ?? null);
-            const heroBottom = document.querySelector(".hero-linework")?.getBoundingClientRect().bottom ?? 0;
-            const footerTop = document.getElementById("site-footer")?.getBoundingClientRect().top ?? Infinity;
-            const overFooter = footerTop < 28;
-            setTone(heroBottom > 28 || (overFooter && !isDark) ? "sky" : overFooter ? "night" : undefined);
+            const y = window.scrollY;
+            const line = y + window.innerHeight * 0.45;
+            setActive(sections.find((section) => section.top <= line && section.bottom > line)?.href ?? null);
+            const overFooter = footerTop - y < 28;
+            setTone(heroBottom - y > 28 || (overFooter && !isDark) ? "sky" : overFooter ? "night" : undefined);
         };
         const onScroll = () => {
             if (!frame) frame = requestAnimationFrame(update);
         };
-        onScroll();
+        const onLayout = () => {
+            measure();
+            onScroll();
+        };
+        onLayout();
+        const resize = new ResizeObserver(onLayout);
+        resize.observe(document.body);
         window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onLayout);
         return () => {
             cancelAnimationFrame(frame);
+            resize.disconnect();
             window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("resize", onLayout);
         };
     }, [isDark]);
 

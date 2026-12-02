@@ -77,8 +77,8 @@ export const Contact = () => {
 
 
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
+                    initial={{ opacity: 0, transform: "scale(0.95)" }}
+                    whileInView={{ opacity: 1, transform: "scale(1)" }}
                     transition={{ duration: 0.5, delay: 0.2 }}
                     className="h-full"
                 >

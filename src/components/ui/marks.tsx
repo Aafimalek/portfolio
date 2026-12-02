@@ -4,24 +4,36 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 
 type MarkProps = { children: string };
 
+// The longest stroke takes 1s to draw, so by this point every mark has finished.
+const DRAW_MS = 1100;
+
 // Reveal a mark once, the first time it scrolls into view.
+// While it draws, the stroke sits on its own small GPU layer (see [data-drawing] in globals.css), so each frame
+// repaints just the stroke instead of the text around it. The layer is dropped once the stroke has finished.
 function useDrawn() {
     const ref = useRef<HTMLSpanElement>(null);
     const [drawn, setDrawn] = useState(false);
+    const [drawing, setDrawing] = useState(false);
 
     useEffect(() => {
         const element = ref.current;
         if (!element) return;
+        let timer = 0;
         const observer = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
             setDrawn(true);
+            setDrawing(true);
+            timer = window.setTimeout(() => setDrawing(false), DRAW_MS);
             observer.disconnect();
         }, { threshold: 0.8, rootMargin: "0px 0px -12% 0px" });
         observer.observe(element);
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            window.clearTimeout(timer);
+        };
     }, []);
 
-    return { ref, drawn };
+    return { ref, drawn, drawing };
 }
 
 // Marks are CSS masks rather than elements, so they add nothing to the text people read or copy.
@@ -64,20 +76,20 @@ const LOOP = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 44' prese
 
 /** Underline a phrase with a hand-drawn wavy line that draws itself in. */
 export function Squiggle({ children }: MarkProps) {
-    const { ref, drawn } = useDrawn();
-    return <span ref={ref} data-mark="squiggle" data-drawn={drawn} style={maskOf("--wave", wave(children))}>{children}</span>;
+    const { ref, drawn, drawing } = useDrawn();
+    return <span ref={ref} data-mark="squiggle" data-drawn={drawn} data-drawing={drawing || undefined} style={maskOf("--wave", wave(children))}>{children}</span>;
 }
 
 /** Sweep a bold marker stroke behind a whole phrase. */
 export function Highlight({ children }: MarkProps) {
-    const { ref, drawn } = useDrawn();
-    return <span ref={ref} data-mark="highlight" data-drawn={drawn} style={maskOf("--brush", brush(children))}>{children}</span>;
+    const { ref, drawn, drawing } = useDrawn();
+    return <span ref={ref} data-mark="highlight" data-drawn={drawn} data-drawing={drawing || undefined} style={maskOf("--brush", brush(children))}>{children}</span>;
 }
 
 /** Circle a key figure with a single pen loop. */
 export function Circled({ children }: MarkProps) {
-    const { ref, drawn } = useDrawn();
-    return <span ref={ref} data-mark="circle" data-drawn={drawn} style={maskOf("--loop", LOOP)}>{children}</span>;
+    const { ref, drawn, drawing } = useDrawn();
+    return <span ref={ref} data-mark="circle" data-drawn={drawn} data-drawing={drawing || undefined} style={maskOf("--loop", LOOP)}>{children}</span>;
 }
 
 /** Render a string, turning ~phrase~ into a squiggle, ==phrase== into a brush stroke and ((phrase)) into a circle. */

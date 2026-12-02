@@ -189,9 +189,22 @@ export function PixelDragon() {
         };
 
         // The whole band counts, so the dragon cannot sit in the side margins beside the hero.
-        const cursorInHero = () => {
+        // The hero's band is kept in page coordinates and re-read only when the layout changes, because this runs on
+        // every scroll and pointer move, and measuring there would force the browser to finish pending style work.
+        let heroTop = 0;
+        let heroBottom = 0;
+        const measureHero = () => {
             const bounds = hero?.getBoundingClientRect();
-            return Boolean(cursor && bounds && cursor.y * PIXEL >= bounds.top && cursor.y * PIXEL < bounds.bottom);
+            heroTop = (bounds?.top ?? 0) + window.scrollY;
+            heroBottom = (bounds?.bottom ?? 0) + window.scrollY;
+        };
+        measureHero();
+        const layout = new ResizeObserver(measureHero);
+        layout.observe(document.body);
+        const cursorInHero = () => {
+            if (!cursor) return false;
+            const y = cursor.y * PIXEL + window.scrollY;
+            return y >= heroTop && y < heroBottom;
         };
 
         const fit = () => {
@@ -353,6 +366,7 @@ export function PixelDragon() {
             window.removeEventListener("pointermove", aim);
             window.removeEventListener("pointerdown", breathe);
             window.removeEventListener("scroll", retarget);
+            layout.disconnect();
         };
     }, []);
 

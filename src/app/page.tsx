@@ -17,6 +17,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { OpenSource } from "@/components/sections/open-source";
 import { GlassEffects } from "@/components/glass-effects";
 import { PixelDragon } from "@/components/pixel-dragon";
+import { ScrollState } from "@/components/scroll-state";
 
 // Assemble the portfolio in the order visitors encounter Aafi's current work.
 export default function Home() {
@@ -48,6 +49,7 @@ export default function Home() {
           <SiteFooter />
           <GlassEffects />
           <PixelDragon />
+          <ScrollState />
         </main>
       </GridBackground>
     </>

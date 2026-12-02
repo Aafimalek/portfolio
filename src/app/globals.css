@@ -231,8 +231,9 @@
     min-height: calc(100vh - 3.5rem);
     border-left: 1px solid var(--line-soft);
     border-right: 1px solid var(--line-soft);
-    background: var(--module-bg);
-    backdrop-filter: blur(14px);
+    /* The column used to blur the fixed grid behind it on every scroll frame. Under a 86-90% opaque fill that blur
+       averaged the faint grid into a flat tint, so painting the blended colour directly looks the same and costs nothing. */
+    background: linear-gradient(var(--module-bg), var(--module-bg)), var(--page-bg);
     overflow: visible;
   }
 
@@ -1195,7 +1196,6 @@
       #6db6e6;
     background-size: auto, 14px 14px, auto;
   }
-  .availability > span { box-shadow: 0 0 0 0 rgba(22, 128, 76, .45); }
   .box-link > svg, .contribution-arrow svg, .product-visit svg, .footer-contact svg { transition: transform .2s ease; }
   .box-link:hover > svg, .contribution-card:hover .contribution-arrow svg, .product-visit:hover svg, .footer-contact:hover svg { transform: translate(2px, -2px); }
 
@@ -1214,12 +1214,16 @@
     .nav-main { mask-image: linear-gradient(90deg, #000 calc(100% - 1rem), transparent); }
   }
 
+  /* The pulse is a ring that grows and fades with transform and opacity, which the GPU animates on its own.
+     It draws what the old spreading box-shadow drew, without repainting the hero on every frame. */
   @media (prefers-reduced-motion: no-preference) {
-    .availability > span { animation: availability-pulse 2.6s ease-out infinite; }
+    .availability > span { position: relative; }
+    .availability > span::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: rgba(22, 128, 76, .45); animation: availability-pulse 2.6s ease-out infinite; }
   }
 
   @keyframes availability-pulse {
-    70%, 100% { box-shadow: 0 0 0 .4rem rgba(22, 128, 76, 0); }
+    0% { transform: scale(1); opacity: 1; }
+    70%, 100% { transform: scale(2.6); opacity: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1286,6 +1290,8 @@
   /* All text outside the hero wraps the way Pretext does, so nothing jumps when it hands over to the overlay. */
   .portfolio-content :is(h2, h3, p, li), .site-footer :is(h3, p, li) { text-wrap: wrap; }
 
+  /* The overlay is one GPU layer. Its words move with plain transforms inside it: giving every word its own layer
+     meant hundreds of layers to rebuild and send to the GPU on each frame the dragon swam through a paragraph. */
   .text-flow {
     position: absolute;
     top: 0;
@@ -1294,6 +1300,7 @@
     width: 0;
     height: 0;
     pointer-events: none;
+    will-change: transform;
   }
   .text-flow-word {
     position: absolute;
@@ -1301,7 +1308,6 @@
     left: 0;
     transform-origin: 0 0;
     white-space: pre;
-    will-change: transform;
   }
   [data-flow]:not([data-flowing]) { -webkit-text-fill-color: currentcolor; }
   [data-flowing] { -webkit-text-fill-color: transparent; }
@@ -1311,6 +1317,8 @@
   [data-mark] { position: relative; isolation: isolate; white-space: nowrap; }
   [data-mark]::before, [data-mark]::after { content: ""; position: absolute; pointer-events: none; }
 
+  /* A stroke gets its own small layer only while it draws, so its frames repaint the stroke and not the paragraph. */
+  [data-mark][data-drawing]::before, [data-mark][data-drawing]::after { will-change: transform; }
   [data-mark="highlight"] { transition: color .3s ease .18s, -webkit-text-fill-color .3s ease .18s; }
   [data-mark="highlight"]::before {
     z-index: -1;
@@ -1704,6 +1712,9 @@ html:not(.dark) .footer-bottom, html:not(.dark) .footer-bottom a { color: #f4fbf
     html .paper-card.paper-card { transition: transform .4s var(--ease-out), box-shadow .4s var(--ease-out); }
     html .paper-card.paper-card:hover { transform: translateY(-3px); box-shadow: var(--glass-edge), var(--glass-depth-raised); }
   }
+
+  /* While the page scrolls, hover waits: see ScrollState. Scrolling itself is unaffected. */
+  html.is-scrolling body { pointer-events: none; }
 
   /* Theme switch: the new theme grows out of the toggle as a circle over a still image of the old one. */
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
