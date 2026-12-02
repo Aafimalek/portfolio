@@ -7,25 +7,8 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import { SectionWrapper } from "@/components/section-wrapper";
 import { Marked } from "@/components/ui/marks";
 import { DemoVideo } from "@/components/ui/demo-video";
+import { products } from "@/data/products";
 
-const products = [
-    {
-        name: "Manimancer",
-        tagline: "Create animations with AI",
-        description: "==Prompt-to-animation== product for creating 2D or 3D explanatory videos in a 3Blue1Brown-like style, powered by LLMs and Python.",
-        url: "https://manimancer.fun",
-        tech: ["Next.js", "Python", "OpenAI", "Stripe"],
-        youtubeId: "nDlpTDnmLvU",
-    },
-    {
-        name: "AI-Notez",
-        tagline: "Your AI-powered second brain",
-        description: "Note workspace with ~AI translation~, summarization, tag suggestions, grammar checks, and structured organization.",
-        url: "https://www.ai-notez.fun/",
-        tech: ["React", "Supabase", "Vector DB", "Edge Functions"],
-        youtubeId: "5zI4bhiwpqo",
-    },
-];
 
 /** Render a product's demo, details, and real external link in a glass panel. */
 const ProductCard = ({ product, index }: { product: typeof products[0]; index: number }) => {

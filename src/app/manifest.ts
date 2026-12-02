@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
+import { SITE_DESCRIPTION } from "@/data/site";
 
 export default function manifest(): MetadataRoute.Manifest {
     return {
         name: "Aafi Malek - AI/ML Engineer Portfolio",
         short_name: "Aafi Malek",
-        description:
-            "Aafi Malek is an AI/ML engineer building agents, retrieval systems, speech applications and open-source software.",
+        description: SITE_DESCRIPTION,
         start_url: "/",
         display: "standalone",
         background_color: "#000000",
