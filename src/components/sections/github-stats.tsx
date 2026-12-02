@@ -1,14 +1,14 @@
 "use client";
 import React from "react";
 import { GitHubCalendar } from "react-github-calendar";
-import { useTheme } from "next-themes";
+import { useDarkClass } from "@/lib/use-dark-class";
 
 import { SectionWrapper } from "@/components/section-wrapper";
 import { motion } from "framer-motion";
 
 // Show live contribution data and retain a direct profile link if the service is unavailable.
 export const GithubStats = () => {
-    const { resolvedTheme } = useTheme();
+    const isDark = useDarkClass() === true;
     return (
         <SectionWrapper id="github-stats" className="flex w-full flex-col items-center justify-center pb-10">
             <h2>GitHub Contributions</h2>
@@ -18,7 +18,7 @@ export const GithubStats = () => {
                 <div className="min-w-[700px] sm:min-w-0 flex justify-center">
                     <GitHubCalendar
                         username="Aafimalek"
-                        colorScheme={resolvedTheme === "dark" ? "dark" : "light"}
+                        colorScheme={isDark ? "dark" : "light"}
                         fontSize={12}
                         blockSize={10}
                         blockMargin={4}

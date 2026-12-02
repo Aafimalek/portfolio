@@ -30,7 +30,7 @@ type Character = [Text, number];
 type Mark = { start: number; end: number; node: HTMLElement };
 type Token = { text: string; start: number; mark?: HTMLElement; joined: boolean; width: number };
 type Word = { node: HTMLSpanElement; x: number; y: number; speedX: number; speedY: number; scale: number; fade: number; targetX: number; targetY: number; targetScale: number; spring: number };
-type Target = { element: HTMLElement; nodes: Text[]; left: number; top: number; right: number; bottom: number };
+type Target = { element: HTMLElement; nodes: Text[]; left: number; top: number; right: number; bottom: number; shown: boolean };
 type Flow = {
     element: HTMLElement;
     layer: HTMLDivElement;
@@ -48,6 +48,11 @@ type Flow = {
 };
 
 const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+
+// Text the browser is not drawing has an empty box at the page origin, so a copy of it would appear in the wrong place.
+// That covers a closed <details>, display: none, visibility: hidden, and a section still waiting to fade in.
+const isShown = (element: HTMLElement, bounds: DOMRect) =>
+    (bounds.width > 0 || bounds.height > 0) && (element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true);
 
 // Walk up from a text node to the block that owns it. Inline pieces styled differently stay as their own block.
 function ownerOf(node: Text) {
@@ -79,7 +84,7 @@ function discover(root: Element) {
         owner.dataset.flow = "";
         owners.set(owner, [...(owners.get(owner) ?? []), node]);
     }
-    return [...owners].map(([element, nodes]): Target => ({ element, nodes, left: 0, top: 0, right: 0, bottom: 0 }));
+    return [...owners].map(([element, nodes]): Target => ({ element, nodes, left: 0, top: 0, right: 0, bottom: 0, shown: false }));
 }
 
 // Join the owner's text into one string, gluing each marked phrase so it can never wrap apart.
@@ -303,6 +308,7 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
             target.top = bounds.top + window.scrollY;
             target.right = bounds.right + window.scrollX;
             target.bottom = bounds.bottom + window.scrollY;
+            target.shown = isShown(target.element, bounds);
         });
     };
 
@@ -417,7 +423,7 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
         const reachRight = Math.max(...page.map((body) => body.x)) + edge;
         const reachTop = Math.min(...page.map((body) => body.y)) - edge;
         const reachBottom = Math.max(...page.map((body) => body.y)) + edge;
-        const touched = targets.filter((target) => target.right > reachLeft && target.left < reachRight && target.bottom > reachTop && target.top < reachBottom);
+        const touched = targets.filter((target) => target.shown && target.right > reachLeft && target.left < reachRight && target.bottom > reachTop && target.top < reachBottom);
         const near = new Set(touched.map((target) => target.element));
 
         const fresh = touched.filter((target) => !flows.has(target.element)).slice(0, STARTS_PER_FRAME).map(start);
@@ -425,7 +431,13 @@ export function createTextFlow(layer: HTMLElement): TextFlow {
         const origin = layer.getBoundingClientRect();
         const originX = origin.left + window.scrollX;
         const originY = origin.top + window.scrollY;
-        const measured = [...flows.values()].map((flow) => ({ flow, box: boxOf(flow, flow.element.getBoundingClientRect()) }));
+        // A flow whose text was just hidden, such as a list folding shut, ends at once instead of drifting to the origin.
+        const measured = [...flows.values()].flatMap((flow) => {
+            const bounds = flow.element.getBoundingClientRect();
+            if (isShown(flow.element, bounds)) return [{ flow, box: boxOf(flow, bounds) }];
+            stop(flow);
+            return [];
+        });
 
         let moving = pending;
         measured.forEach(({ flow, box }) => {

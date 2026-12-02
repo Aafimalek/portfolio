@@ -4,6 +4,7 @@ import { About } from "@/components/sections/about";
 import { Skills } from "@/components/sections/skills";
 import { Products } from "@/components/sections/products";
 import { Projects } from "@/components/sections/projects";
+import { Research } from "@/components/sections/research";
 import { Education } from "@/components/sections/education";
 import { Blogs } from "@/components/sections/blogs";
 import { Contact } from "@/components/sections/contact";
@@ -35,6 +36,7 @@ export default function Home() {
                 <About />
                 <Products />
                 <Projects />
+                <Research />
                 <Blogs />
                 <Education />
                 <GithubStats />

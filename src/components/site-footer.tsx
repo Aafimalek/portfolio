@@ -26,7 +26,7 @@ export function SiteFooter() {
                 <div className="footer-columns">
                     <nav aria-label="Explore the portfolio">
                         <h3>Explore</h3>
-                        <a href="#open-source">Open source</a><a href="#skills">Tech stack</a><a href="#products">Products</a><a href="#projects">Projects</a><a href="#blogs">Writing</a>
+                        <a href="#open-source">Open source</a><a href="#skills">Tech stack</a><a href="#products">Products</a><a href="#projects">Projects</a><a href="#research">Research</a><a href="#blogs">Writing</a>
                     </nav>
                     <nav aria-label="Social links">
                         <h3>Connect</h3>
@@ -38,8 +38,8 @@ export function SiteFooter() {
                 </div>
             </div>
             <div className="footer-art" aria-hidden="true">
-                <Image className="footer-night" src="/footer-landscape.png" alt="" fill sizes="100vw" quality={85} />
-                <Image className="footer-day" src="/footer-landscape-day.webp" alt="" fill sizes="100vw" quality={85} />
+                <Image className="footer-night" src="/footer-landscape.png" alt="" fill sizes="100vw" quality={85} loading="eager" fetchPriority="low" />
+                <Image className="footer-day" src="/footer-landscape-day.webp" alt="" fill sizes="100vw" quality={85} loading="eager" fetchPriority="low" />
                 <FooterWater />
                 <span className="footer-mist" />
             </div>

@@ -35,7 +35,7 @@ export const Education = () => {
                             <p className="text-neutral-600 dark:text-neutral-300 mt-1 text-left text-xs sm:text-sm truncate">{edu.institution}</p>
                         </div>
                         <div className="text-left md:text-right mt-2 md:mt-0 md:ml-4 flex-shrink-0">
-                            <p className="text-xs font-semibold">{edu.year}</p>
+                            <p className="text-xs font-medium">{edu.year}</p>
                             <p className="text-xs text-neutral-600 dark:text-neutral-300">{edu.grade}</p>
                         </div>
                     </motion.div>

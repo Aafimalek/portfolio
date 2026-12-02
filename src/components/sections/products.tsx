@@ -48,7 +48,7 @@ const ProductCard = ({ product, index }: { product: typeof products[0]; index: n
                             </h3>
                             <IconArrowUpRight className="h-4 w-4 shrink-0 text-neutral-600 dark:text-neutral-300" />
                         </Link>
-                        <p className="text-sm font-semibold text-neutral-600 dark:text-neutral-300">{product.tagline}</p>
+                        <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">{product.tagline}</p>
                     </div>
                 </div>
 
@@ -66,7 +66,7 @@ const ProductCard = ({ product, index }: { product: typeof products[0]; index: n
                     <Link
                         href={product.url}
                         target="_blank"
-                        className="product-visit inline-flex items-center gap-2 px-3 py-2 text-xs font-bold transition"
+                        className="product-visit inline-flex items-center gap-2 px-3 py-2 text-xs font-medium transition"
                     >
                         Visit
                         <IconArrowUpRight className="h-4 w-4" />

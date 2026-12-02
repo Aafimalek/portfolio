@@ -83,7 +83,7 @@ export const Hero = () => {
                             <span className="social-icon">
                                 <Icon className="h-4 w-4" />
                             </span>
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{link.label}</span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium">{link.label}</span>
                             <ArrowUpRight className="h-4 w-4 shrink-0 text-[#1f4a64]" />
                         </a>
                     );

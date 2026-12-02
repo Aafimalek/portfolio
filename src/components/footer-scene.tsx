@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTheme } from "next-themes";
+import { useDarkClass } from "@/lib/use-dark-class";
 import { createBurns, flameActive, inFlame } from "@/lib/dragon-flame";
 
 const IMAGE_WIDTH = 2172;
@@ -59,9 +59,11 @@ function whileVisible(element: Element, onFrame: (seconds: number) => void) {
 const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The scene follows the site theme, so light mode is a sunny day and dark mode is the night.
+// It reads the page's class, which the theme toggle flips at the start of its reveal, so the scene changes with the CSS.
+// Undefined until the browser knows the theme, so nothing is drawn for the wrong one on load.
 function useIsDay() {
-    const { resolvedTheme } = useTheme();
-    return resolvedTheme === "light";
+    const isDark = useDarkClass();
+    return isDark === undefined ? undefined : !isDark;
 }
 
 const discSize = (width: number) => Math.round(Math.max(64, Math.min(124, width * 0.066)));
@@ -183,7 +185,7 @@ export function FooterMoon() {
         const context = canvas?.getContext("2d");
         const footer = canvas?.parentElement;
         const art = footer?.querySelector(".footer-art");
-        if (!canvas || !context || !footer || !art) return;
+        if (!canvas || !context || !footer || !art || isDay === undefined) return;
 
         // Always draw at double size, so the lines stay fine instead of averaging out dark on standard screens.
         const ratio = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
@@ -207,7 +209,10 @@ export function FooterMoon() {
         fit();
         const resize = new ResizeObserver(fit);
         resize.observe(footer);
-        return () => resize.disconnect();
+        return () => {
+            resize.disconnect();
+            context.clearRect(0, 0, canvas.width, canvas.height);
+        };
     }, [isDay]);
 
     return <canvas ref={canvasRef} className="footer-moon" aria-hidden="true" />;
@@ -223,7 +228,7 @@ export function FooterWater() {
         const context = canvas?.getContext("2d");
         const art = canvas?.parentElement;
         const image = art?.querySelector<HTMLImageElement>(isDay ? ".footer-day" : ".footer-night");
-        if (!canvas || !context || !art || !image || prefersStillness()) return;
+        if (!canvas || !context || !art || !image || isDay === undefined || prefersStillness()) return;
 
         // A srcset image reports a density-adjusted size, but canvas reads its real pixels, so sample a plain copy.
         const source = new Image();
@@ -316,6 +321,7 @@ export function FooterWater() {
             stop();
             resize.disconnect();
             image.removeEventListener("load", copySource);
+            context.clearRect(0, 0, canvas.width, canvas.height);
         };
     }, [isDay]);
 
@@ -332,7 +338,7 @@ export function FooterSky() {
         const context = canvas?.getContext("2d");
         const footer = canvas?.parentElement;
         const art = footer?.querySelector(".footer-art");
-        if (!canvas || !context || !footer || !art) return;
+        if (!canvas || !context || !footer || !art || isDay === undefined) return;
 
         const burns = createBurns(3);
         let clouds: Cloud[] = [];
@@ -531,15 +537,20 @@ export function FooterSky() {
         fit();
         const resize = new ResizeObserver(fit);
         resize.observe(footer);
+        const clear = () => context.clearRect(0, 0, canvas.width, canvas.height);
         if (prefersStillness()) {
             draw(1);
-            return () => resize.disconnect();
+            return () => {
+                resize.disconnect();
+                clear();
+            };
         }
 
         const stop = whileVisible(footer, draw);
         return () => {
             stop();
             resize.disconnect();
+            clear();
         };
     }, [isDay]);
 

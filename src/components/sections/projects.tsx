@@ -6,7 +6,9 @@ import { GlowCard } from "@/components/ui/glow-card";
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoVideo } from "@/components/ui/demo-video";
 
-import { IconArrowUpRight, IconBrandGithub } from "@tabler/icons-react";
+import { IconArrowUpRight, IconBrandGithub, IconBrandYoutube } from "@tabler/icons-react";
+import { SiClaude } from "react-icons/si";
+import { SubsectionHead } from "@/components/ui/subsection-head";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -156,11 +158,96 @@ const getYouTubeId = (url: string) => {
     return (match && match[2].length === 11) ? match[2] : null;
 };
 
+// Products built end to end by prompting Claude Opus 5.5. Both repositories are private, so each card has one link,
+// and the clip on the card already plays the full launch video.
+const vibeProjects = [
+    {
+        title: "Roomform",
+        year: "2026",
+        description: "Upload a floor plan and get a ==furnished plan== with interior renders, quantities and a rough budget for the client.",
+        tags: ["Floor Plans", "Image Generation"],
+        videoUrl: "https://youtu.be/bKUN2KXDnZU",
+        liveUrl: "https://youtu.be/bKUN2KXDnZU",
+        actions: [{ label: "Watch launch", href: "https://youtu.be/bKUN2KXDnZU", icon: IconBrandYoutube }],
+    },
+    {
+        title: "Kalaam",
+        year: "2026",
+        description: "Speak Arabic from day one with an ~AI voice tutor~ that explains in English or Hindi.",
+        tags: ["Voice AI", "Gemini Live"],
+        videoUrl: "https://youtu.be/TgcMfjwKnMo",
+        liveUrl: "https://kalaam-arabic.vercel.app",
+        actions: [{ label: "Open", href: "https://kalaam-arabic.vercel.app", icon: IconArrowUpRight }],
+    },
+];
+
+const VIBE_MODEL = "Claude Opus 5.5";
+
+type Project = { title: string; year: string; description: string; tags: string[]; videoUrl: string; liveUrl: string };
+type ProjectAction = { label: string; href: string; icon: typeof IconArrowUpRight };
+
+/** Render one project with its demo, details and links. */
+const ProjectCard = ({ project, index, actions, credit }: { project: Project; index: number; actions: ProjectAction[]; credit?: string }) => (
+    <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: index * 0.1 }}
+        viewport={{ once: true }}
+    >
+        <GlowCard className="h-full flex flex-col">
+            <DemoVideo youtubeId={getYouTubeId(project.videoUrl) ?? ""} title={project.title} />
+            <div className="flex flex-1 flex-col p-4">
+            <CardHeader className="p-0">
+                <div className="flex justify-between items-start">
+                    <Link href={project.liveUrl} target="_blank" className="hover:underline decoration-neutral-500 underline-offset-4">
+                        <CardTitle className="text-base font-bold text-left flex items-center gap-2">
+                            {project.title}
+                            <IconArrowUpRight className="h-4 w-4 text-neutral-600 dark:text-neutral-300" />
+                        </CardTitle>
+                    </Link>
+                    <span className="stack-chip">{project.year}</span>
+                </div>
+                <CardDescription className="mt-2 text-left text-sm"><Marked text={project.description} /></CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 mt-auto">
+                <div className="flex flex-wrap gap-2 mt-2 justify-start mb-4">
+                    {credit && (
+                        <span className="stack-chip credit-chip">
+                            <SiClaude aria-hidden="true" />
+                            Built with {credit}
+                        </span>
+                    )}
+                    {project.tags.map((tag) => (
+                        <span key={tag} className="stack-chip lowercase">
+                            {tag}
+                        </span>
+                    ))}
+                </div>
+                <div className="flex gap-2">
+                    {actions.map(({ label, href, icon: Icon }) => (
+                        <Link key={label} href={href} target="_blank" className="flex-1">
+                            <motion.div
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                className="product-visit flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium transition-all w-full"
+                            >
+                                <Icon className="h-4 w-4" />
+                                {label}
+                            </motion.div>
+                        </Link>
+                    ))}
+                </div>
+            </CardContent>
+            </div>
+        </GlowCard>
+    </motion.div>
+);
+
 /** Show the initial projects and reveal the remainder when requested. */
 export const Projects = () => {
     const [showAll, setShowAll] = useState(false);
     const INITIAL_DISPLAY_COUNT = 4;
-    
+
     const displayedProjects = showAll ? projects : projects.slice(0, INITIAL_DISPLAY_COUNT);
     const hasMoreProjects = projects.length > INITIAL_DISPLAY_COUNT;
 
@@ -169,75 +256,20 @@ export const Projects = () => {
             <h2>Projects</h2>
             <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
                 {displayedProjects.map((project, index) => (
-                    <motion.div
+                    <ProjectCard
                         key={index}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, delay: index * 0.1 }}
-                        viewport={{ once: true }}
-                    >
-                        <GlowCard className="h-full flex flex-col">
-                            <DemoVideo youtubeId={getYouTubeId(project.videoUrl) ?? ""} title={project.title} />
-                            <div className="flex flex-1 flex-col p-4">
-                            <CardHeader className="p-0">
-                                <div className="flex justify-between items-start">
-                                    <Link href={project.liveUrl} target="_blank" className="hover:underline decoration-neutral-500 underline-offset-4">
-                                        <CardTitle className="text-base font-bold text-left flex items-center gap-2">
-                                            {project.title}
-                                            <IconArrowUpRight className="h-4 w-4 text-neutral-600 dark:text-neutral-300" />
-                                        </CardTitle>
-                                    </Link>
-                                    <span className="stack-chip">{project.year}</span>
-                                </div>
-                                <CardDescription className="mt-2 text-left text-sm"><Marked text={project.description} /></CardDescription>
-                            </CardHeader>
-                            <CardContent className="p-0 mt-auto">
-                                <div className="flex flex-wrap gap-2 mt-2 justify-start mb-4">
-                                    {project.tags.map((tag) => (
-                                        <span key={tag} className="stack-chip lowercase">
-                                            {tag}
-                                        </span>
-                                    ))}
-                                </div>
-                                <div className="flex gap-2">
-                                    <Link
-                                        href={project.liveUrl}
-                                        target="_blank"
-                                        className="flex-1"
-                                    >
-                                        <motion.div
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
-                                            className="product-visit flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold transition-all w-full"
-                                        >
-                                            <IconArrowUpRight className="h-4 w-4" />
-                                            Open
-                                        </motion.div>
-                                    </Link>
-                                    <Link
-                                        href={project.githubUrl}
-                                        target="_blank"
-                                        className="flex-1"
-                                    >
-                                        <motion.div
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
-                                            className="product-visit flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold transition-all w-full"
-                                        >
-                                            <IconBrandGithub className="h-4 w-4" />
-                                            Code
-                                        </motion.div>
-                                    </Link>
-                                </div>
-                            </CardContent>
-                            </div>
-                        </GlowCard>
-                    </motion.div>
+                        project={project}
+                        index={index}
+                        actions={[
+                            { label: "Open", href: project.liveUrl, icon: IconArrowUpRight },
+                            { label: "Code", href: project.githubUrl, icon: IconBrandGithub },
+                        ]}
+                    />
                 ))}
             </div>
-            
+
             {hasMoreProjects && (
-                <motion.div 
+                <motion.div
                     className="flex justify-center mt-8"
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
@@ -247,7 +279,7 @@ export const Projects = () => {
                         onClick={() => setShowAll(!showAll)}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        className="product-visit px-8 py-3 text-xs font-bold transition-all relative overflow-hidden group"
+                        className="product-visit px-8 py-3 text-xs font-medium transition-all relative overflow-hidden group"
                     >
                         <span className="relative z-10">
                             {showAll ? "show less" : `see more (${projects.length - INITIAL_DISPLAY_COUNT} more)`}
@@ -255,6 +287,19 @@ export const Projects = () => {
                     </motion.button>
                 </motion.div>
             )}
+
+            <SubsectionHead
+                title="Fully vibe-coded"
+                note={<><SiClaude className="subsection-note-icon" aria-hidden="true" />{VIBE_MODEL}</>}
+            />
+            <p className="subsection-intro">
+                <Marked text={`Products where ==${VIBE_MODEL}== wrote the code, end to end.`} />
+            </p>
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                {vibeProjects.map(({ actions, ...project }, index) => (
+                    <ProjectCard key={project.title} project={project} index={index} actions={actions} credit={VIBE_MODEL} />
+                ))}
+            </div>
         </SectionWrapper>
     );
 };

@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState } from "react";
 import { IconMoon, IconSun } from "@tabler/icons-react";
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useTheme } from "next-themes";
-
-const subscribe = () => () => undefined;
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
+import { revealTheme } from "@/lib/theme-transition";
+import { useDarkClass } from "@/lib/use-dark-class";
 
 const navItems = [
     { title: "Open Source", href: "#open-source" },
@@ -15,15 +13,16 @@ const navItems = [
     { title: "About", href: "#about" },
     { title: "Products", href: "#products" },
     { title: "Projects", href: "#projects" },
+    { title: "Research", href: "#research" },
     { title: "Blog", href: "#blogs" },
     { title: "Contact", href: "#contact" },
 ];
 
 // Render the persistent section navigation and the existing theme control.
 export const Navbar = () => {
-    const { resolvedTheme, setTheme } = useTheme();
-    const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
-    const isDark = mounted && resolvedTheme === "dark";
+    const { setTheme } = useTheme();
+    // The page's class changes as the reveal starts, so the icon and the next press always match what is on screen.
+    const isDark = useDarkClass() === true;
     const [hovered, setHovered] = useState<string | null>(null);
     const [active, setActive] = useState<string | null>(null);
     const [tone, setTone] = useState<"sky" | "night" | undefined>("sky");
@@ -63,7 +62,7 @@ export const Navbar = () => {
             <nav className="site-nav mx-auto h-14 w-full max-w-[64rem] border-x border-[var(--line-soft)]">
                 <a
                     href="#"
-                    className="pixel-brand flex h-full w-full items-center justify-center border-r border-[var(--line-soft)] text-sm font-black tracking-tight"
+                    className="pixel-brand flex h-full w-full items-center justify-center border-r border-[var(--line-soft)] text-sm font-bold tracking-tight"
                     aria-label="Aafi Malek home"
                 >
                     AM
@@ -75,7 +74,7 @@ export const Navbar = () => {
                             href={item.href}
                             aria-current={active === item.href ? "location" : undefined}
                             onMouseEnter={() => setHovered(item.href)}
-                            className="nav-cell relative whitespace-nowrap border-r border-[var(--line-soft)] px-3 py-5 text-xs font-semibold text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white sm:px-4"
+                            className="nav-cell relative whitespace-nowrap border-r border-[var(--line-soft)] px-3 py-5 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white sm:px-4"
                         >
                             {highlighted === item.href && (
                                 <motion.span
@@ -92,7 +91,10 @@ export const Navbar = () => {
                 <button
                     type="button"
                     aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                    onClick={() => setTheme(isDark ? "light" : "dark")}
+                    onClick={(event) => {
+                        const bounds = event.currentTarget.getBoundingClientRect();
+                        revealTheme(isDark ? "light" : "dark", { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }, setTheme);
+                    }}
                     className="flex h-full w-full items-center justify-center border-l border-[var(--line-soft)] text-neutral-700 transition-colors hover:bg-[var(--module-hover)] dark:text-neutral-200"
                 >
                     <AnimatePresence mode="wait" initial={false}>

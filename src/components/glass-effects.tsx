@@ -6,7 +6,8 @@ type Lens = { selector: string; bezel: number; shift: number; blur: number; disp
 
 // Bezel is the rim width, shift is how far the rim bends light, and blur frosts the centre, all in pixels.
 const LENSES: Lens[] = [
-    { selector: ".glass-header", bezel: 24, shift: 12, blur: 6, dispersion: true, bottomEdgeOnly: true },
+    // Only the link strip refracts. The brand and theme cells sit over the side rails, and a lens spanning both would smear one into the other.
+    { selector: ".glass-header .nav-main", bezel: 24, shift: 12, blur: 6, dispersion: true, bottomEdgeOnly: true },
     { selector: ".hero-links-grid .box-link", bezel: 10, shift: 8, blur: 3, dispersion: true },
     { selector: ".hero-role, .availability", bezel: 8, shift: 7, blur: 2, dispersion: true },
     { selector: ".demo-play", bezel: 13, shift: 11, blur: 2, dispersion: true },
